@@ -1,6 +1,7 @@
 export interface BannerSummon {
     time: Date;
     id: number;
+    rarity: number;
     pity: number;
 }
 

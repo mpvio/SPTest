@@ -6,6 +6,7 @@ import { ProfileManager } from './components/ProfileManager';
 import { BannerManager } from './components/BannerManager';
 import { CurrentBanner } from './components/CurrentBanner';
 import { DataControls } from './components/DataControls';
+import { Banner } from './components/Banner';
 
 function App() {
   // load profiles from local storage
@@ -23,8 +24,9 @@ function App() {
   const [activeProfile, setActiveProfile] = React.useState<Profile | null>(null);
 
   // current banner
-  const [currentBanner, setCurrentBanner] = React.useState<BannerSummon[] | null>(null);
+  const [currentBannerPulls, setCurrentBannerPulls] = React.useState<BannerSummon[] | null>(null);
   const [selectedBannerType, setSelectedBannerType] = React.useState('');
+  const [currentBanner, setCurrentBanner] = React.useState<Banner | null>(null);
 
   // search profiles by name
   const getProfileByName = (name: string): Profile | undefined => {
@@ -42,13 +44,13 @@ function App() {
     if (existingProfile) {
       setActiveProfile(existingProfile);
       setSelectedBannerType('');
-      setCurrentBanner(null);
+      setCurrentBannerPulls(null);
     } else {
       const newProfile = createProfile(profileNamePlaceHolder);
       setProfiles(previousProfiles => [...previousProfiles, newProfile]);
       setActiveProfile(newProfile);
       setSelectedBannerType('');
-      setCurrentBanner(null);
+      setCurrentBannerPulls(null);
     }
     setProfileNamePlaceHolder('');
   };
@@ -66,18 +68,25 @@ function App() {
       return;
     }
 
-    const lastPity = currentBanner && currentBanner.length > 0 ? currentBanner[currentBanner.length - 1].pity : 0;
+    const isFocusUnit = currentBanner !== null
+      && (summonID === currentBanner.focus5Unit || currentBanner.focus4Units.includes(summonID));
+    const lastPity = isFocusUnit
+      ? -1
+      : currentBannerPulls && currentBannerPulls.length > 0
+        ? currentBannerPulls[currentBannerPulls.length - 1].pity
+        : 0;
 
     const newSummon: BannerSummon = {
       time: new Date(),
       id: summonID,
+      rarity: summonID > 90 ? 5 : 4, // temp. will probably need a lookup for the real thing
       pity: lastPity + 1,
     };
 
-    const updatedBanner = [...(currentBanner || []), newSummon];
+    const updatedBanner = [...(currentBannerPulls || []), newSummon];
     const updatedProfile = setBannerOnProfile(activeProfile, selectedBannerType, updatedBanner);
 
-    setCurrentBanner(updatedBanner);
+    setCurrentBannerPulls(updatedBanner);
     setActiveProfile(updatedProfile);
     setProfiles(profiles.map(profile =>
       profile.name === updatedProfile.name ? updatedProfile : profile
@@ -113,7 +122,7 @@ function App() {
         setProfiles(importedProfiles);
         setActiveProfile(null);
         setSelectedBannerType('');
-        setCurrentBanner(null);
+        setCurrentBannerPulls(null);
       } catch (error) {
         console.error('Error importing profiles:', error);
       }
@@ -127,9 +136,8 @@ function App() {
     setProfiles([]);
     setActiveProfile(null);
     setSelectedBannerType('');
-    setCurrentBanner(null);
+    setCurrentBannerPulls(null);
   }
-
 
   return (
     <div className="App">
@@ -142,7 +150,7 @@ function App() {
           const profile = getProfileByName(name);
           setActiveProfile(profile || null);
           setSelectedBannerType('');
-          setCurrentBanner(null);
+          setCurrentBannerPulls(null);
         }}
         onAddProfile={addProfile}
       />
@@ -151,13 +159,17 @@ function App() {
         summonId={newSummonPlaceholderID}
         selectedBannerType={selectedBannerType}
         currentBanner={currentBanner}
+        currentBannerPulls={currentBannerPulls}
         onSummonIdChange={setNewSummonPlaceHolderID}
         onAddSummon={() => addSummon(newSummonPlaceholderID)}
         onBannerTypeChange={(bannerType) => {
           setSelectedBannerType(bannerType);
-          setCurrentBanner(activeProfile && bannerType
+          setCurrentBannerPulls(activeProfile && bannerType
             ? getBannerFromProfile(activeProfile, bannerType)
             : null);
+        }}
+        onBannerChange={(selectedBanner) => {
+          setCurrentBanner(selectedBanner);
         }}
       />
 
@@ -168,7 +180,7 @@ function App() {
       />
 
       <p />
-      <CurrentBanner summons={currentBanner} />
+      <CurrentBanner summons={currentBannerPulls} />
     </div>
   );
 }
