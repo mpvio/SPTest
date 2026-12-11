@@ -1,7 +1,8 @@
 import React from 'react';
 import { BannerSummon } from '../models/bannerSummon';
 import { bannerTypes } from '../models/profile';
-import { Banner, bannerHistory } from './Banner';
+import { Banner } from './Banner';
+import { bannerHistory } from '../models/bannerIds';
 
 interface BannerManagerProps {
   summonId: string;

@@ -1,7 +1,7 @@
 import React from 'react';
 import './App.css';
 import { createProfile, Profile, getBannerFromProfile, setBannerOnProfile } from './models/profile';
-import { BannerSummon } from './models/bannerSummon';
+import { BannerSummon, getLastPity } from './models/bannerSummon';
 import { ProfileManager } from './components/ProfileManager';
 import { BannerManager } from './components/BannerManager';
 import { CurrentBanner } from './components/CurrentBanner';
@@ -68,19 +68,26 @@ function App() {
       return;
     }
 
+    const currentRarity = summonID > 90 ? 5 : 4; // temp. will probably need a lookup for the real thing
+
     const isFocusUnit = currentBanner !== null
       && (summonID === currentBanner.focus5Unit || currentBanner.focus4Units.includes(summonID));
+    
     const lastPity = isFocusUnit
       ? -1
       : currentBannerPulls && currentBannerPulls.length > 0
-        ? currentBannerPulls[currentBannerPulls.length - 1].pity
+        ? getLastPity(currentBannerPulls, currentRarity)
         : 0;
+
+    const pityRateForOtherRarity = (currentRarity === 4 ? getLastPity(currentBannerPulls || [], 5) : getLastPity(currentBannerPulls || [], 4));
 
     const newSummon: BannerSummon = {
       time: new Date(),
+      banner_id: currentBanner ? currentBanner.id : 0,
       id: summonID,
-      rarity: summonID > 90 ? 5 : 4, // temp. will probably need a lookup for the real thing
-      pity: lastPity + 1,
+      rarity: currentRarity,
+      pity4star: (currentRarity === 4 ? lastPity + 1 : pityRateForOtherRarity + 1),
+      pity5star: (currentRarity === 5 ? lastPity + 1 : pityRateForOtherRarity + 1),
     };
 
     const updatedBanner = [...(currentBannerPulls || []), newSummon];
@@ -101,7 +108,8 @@ function App() {
     const url = URL.createObjectURL(dataBlob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'profiles.json';
+    const now = new Date().toLocaleString().replace(/[^\w\s]/gi, '_').replace(/\s+/g, '_');
+    a.download = `Silver_Palace_Shot_Tracker_${now}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

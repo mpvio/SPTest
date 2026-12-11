@@ -1,5 +1,7 @@
 import React from 'react';
 import { BannerSummon } from '../models/bannerSummon';
+import { getBannerById } from '../models/bannerIds';
+import { getCharacterNameById } from '../models/itemIds';
 
 interface CurrentBannerProps {
   summons: BannerSummon[] | null;
@@ -21,7 +23,11 @@ export function CurrentBanner({ summons }: CurrentBannerProps) {
 
           return (
             <li key={index}>
-              Item: {summon.id}, Pity: {summon.pity} @ {time.toLocaleString()}
+              Banner: {(getBannerById(summon.banner_id)?.name || "Unknown Banner").padEnd(40, ' ')},
+              Item: {(getCharacterNameById(summon.id)).padEnd(40, ' ')},
+              5* Pity: {summon.pity5star},
+              4* Pity: {summon.pity4star}
+              @ {time.toLocaleString()}
             </li>
           );
         })}
