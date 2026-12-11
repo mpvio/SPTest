@@ -1,7 +1,11 @@
 import React from 'react';
 import './App.css';
-import { createProfile, Profile, bannerTypes, getBannerFromProfile, setBannerOnProfile } from './models/profile';
+import { createProfile, Profile, getBannerFromProfile, setBannerOnProfile } from './models/profile';
 import { BannerSummon } from './models/bannerSummon';
+import { ProfileManager } from './components/ProfileManager';
+import { BannerManager } from './components/BannerManager';
+import { CurrentBanner } from './components/CurrentBanner';
+import { DataControls } from './components/DataControls';
 
 function App() {
   // load profiles from local storage
@@ -129,106 +133,42 @@ function App() {
 
   return (
     <div className="App">
-      {/* <header className="App-header"> */}
-        <p> Active Profile: {activeProfile ? activeProfile.name : "None"} </p>
-        <p> {profiles.length} profile(s) </p>
+      <ProfileManager
+        profiles={profiles}
+        activeProfile={activeProfile}
+        profileName={profileNamePlaceHolder}
+        onProfileNameChange={setProfileNamePlaceHolder}
+        onProfileSelect={(name) => {
+          const profile = getProfileByName(name);
+          setActiveProfile(profile || null);
+          setSelectedBannerType('');
+          setCurrentBanner(null);
+        }}
+        onAddProfile={addProfile}
+      />
 
-        {/* create selector menu to select active profile*/}
-        <select value={activeProfile?.name || ''} onChange={(e) => {
-          const profile = getProfileByName(e.target.value);
-          if (profile) {
-            setActiveProfile(profile);
-            setSelectedBannerType('');
-            setCurrentBanner(null);
-          } else {
-            setActiveProfile(null);
-            setSelectedBannerType('');
-            setCurrentBanner(null);
-          }
-        }}>
-          <option value="">Select Profile</option>
-          {profiles.map(profile => (
-            <option key={profile.name} value={profile.name}>
-              {profile.name}
-            </option>
-          ))}
-        </select>
-
-        <p /> {/* line break */}
-
-        <input type="text"
-          placeholder="Enter profile name"
-          onChange={(e) => setProfileNamePlaceHolder(e.target.value)}
-        />
-
-        <button type="button" 
-        onClick={addProfile}>
-          Add Profile
-        </button>
-
-        <p /> {/* line break */}
-
-        <input type="number"
-          placeholder="Enter summon ID"
-          value={newSummonPlaceholderID}
-          onChange={(e) => setNewSummonPlaceHolderID(e.target.value)}
-        />
-
-        <button type="button"
-          onClick={() => addSummon(newSummonPlaceholderID)}>
-          Add Summon
-        </button>
-
-        <p> Current Banner: {currentBanner ? currentBanner.length : "N/A"} items </p>
-
-        {/* select current banner*/}
-        <select value={selectedBannerType} onChange={(e) => {
-          const bannerType = e.target.value;
+      <BannerManager
+        summonId={newSummonPlaceholderID}
+        selectedBannerType={selectedBannerType}
+        currentBanner={currentBanner}
+        onSummonIdChange={setNewSummonPlaceHolderID}
+        onAddSummon={() => addSummon(newSummonPlaceholderID)}
+        onBannerTypeChange={(bannerType) => {
           setSelectedBannerType(bannerType);
           setCurrentBanner(activeProfile && bannerType
             ? getBannerFromProfile(activeProfile, bannerType)
             : null);
-        }}>
-          <option value="">Select Banner</option>
-          {bannerTypes.map(bannerType => (
-            <option key={bannerType} value={bannerType}>
-              {bannerType}
-            </option>
-          ))}
-        </select>
+        }}
+      />
 
-        <p /> {/* line break */}
+      <DataControls
+        onExport={exportData}
+        onImport={importData}
+        onClear={clearData}
+      />
 
-        <button type="button"
-          onClick={exportData}>
-          Export Profiles
-        </button>
-
-        <p> Import Profiles: </p>
-        <input type="file" accept=".json" onChange={importData} />
-
-        <p /> {/* line break */}
-        <button type="button"
-          onClick={clearData}>
-          Clear All Data
-        </button>
-
-        <p /> {/* line break */}
-
-
-        {/* current banner */}
-        {currentBanner && (
-          <div>
-            <h3>Current Banner</h3>
-            <ul>
-              {currentBanner.map((banner, index) => (
-                <li key={index}> Item: {banner.id}, Pity: {banner.pity} @ {banner.time.toLocaleString()} </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-      {/* </header> */}
+      <p />
+      <CurrentBanner summons={currentBanner} />
     </div>
   );
 }
